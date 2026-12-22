@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>228 Command Injection Lab - Cybersecurity</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="10" width="54" height="44" rx="6" fill="#1c1917"/><rect x="5" y="10" width="54" height="11" rx="6" fill="#44403c"/><circle cx="13" cy="15.5" r="2.6" fill="#f97316"/><circle cx="22" cy="15.5" r="2.6" fill="#fbbf24"/><circle cx="31" cy="15.5" r="2.6" fill="#a3a380"/><path d="M13 30l9 7-9 7" fill="none" stroke="#fb923c" stroke-width="4"/><rect x="27" y="41" width="17" height="4" rx="2" fill="#e7e5e4"/></svg>
+    <div>
+      <p class="kicker">Project 228 <span class="tag">Cybersecurity</span></p>
+      <h1>Command Injection Lab</h1>
+      <p class="sub">A ping tool that builds a shell string from your input is an open door. See the injection happen on paper, then close it with an allow-list and argument arrays.</p>
+    </div>
+  </div>
+</header>
+<main>
+  <section class="notice"><strong>Simulation only - nothing is executed.</strong> This page never runs a command, never pings anything and never opens a shell. It only shows, as text, what a vulnerable program would have handed to a shell. For learning and your own systems only. Never test other people's systems without permission.</section>
+
+  <section class="card">
+    <h2>1. The tool: ping a host</h2>
+    <p>The program is supposed to run one command: <code>ping -c 1 &lt;host&gt;</code>. Type a host, or pick a preset, and choose how the program is written.</p>
+    <label>Host to ping <input id="hostInput" type="text" value="example.com" autocomplete="off" spellcheck="false"></label>
+    <div class="modeRow" role="radiogroup" aria-label="Implementation mode">
+      <label class="mode"><input type="radio" name="mode" value="vulnerable" checked> <span><strong>Vulnerable code</strong><small>Builds one shell string: <code>ping -c 1 " + host</code> and hands it to a shell. Shell metacharacters in the input become new commands.</small></span></label>
+      <label class="mode"><input type="radio" name="mode" value="safe"> <span><strong>Safe code</strong><small>Validates the host against a strict allow-list, then runs ping with an argument array and no shell at all.</small></span></label>
+    </div>
+    <button type="button" id="runBtn" class="primary">Run simulated ping</button>
+    <h3>Try these inputs</h3>
+    <div class="presets" id="presets">
+      <button type="button" data-host="example.com">example.com (legitimate)</button>
+      <button type="button" data-host="8.8.8.8">8.8.8.8 (legitimate IP)</button>
+      <button type="button" data-host="example.com; cat /etc/passwd">example.com; cat /etc/passwd</button>
+      <button type="button" data-host="example.com &amp;&amp; whoami">example.com &amp;&amp; whoami</button>
+      <button type="button" data-host="example.com | id">example.com | id</button>
+      <button type="button" data-host="$(id)">$(id) substitution</button>
+      <button type="button" data-host="`whoami`">backtick whoami</button>
+      <button type="button" data-host="-oProxyCommand=id">-oProxyCommand=id (option injection)</button>
+      <button type="button" data-host="exa mple.com">exa mple.com (space)</button>
+      <button type="button" data-host="example.com &gt; /tmp/pwned">example.com &gt; /tmp/pwned</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>2. What happens</h2>
+    <h3>Code that runs (simulated)</h3>
+    <pre id="codeOut" class="code">-</pre>
+    <h3>How the shell would parse it</h3>
+    <ol id="parseSteps" class="steps"><li class="empty">Run the simulated ping to see the parse.</li></ol>
+    <p id="verdict" class="verdict" role="status"></p>
+    <h3>Simulated output</h3>
+    <pre id="outputOut" class="code out">-</pre>
+  </section>
+
+  <section class="card">
+    <h2>3. The fix, in order of strength</h2>
+    <ol>
+      <li><strong>Do not use a shell.</strong> Call the program directly with an argument array (<code>execFile("ping", ["-c", "1", host])</code> in Node, <code>subprocess.run(["ping", "-c", "1", host])</code> in Python). Without a shell, <code>;</code>, <code>&amp;&amp;</code>, <code>|</code> and <code>$( )</code> are just characters inside one argument.</li>
+      <li><strong>Allow-list the input.</strong> A hostname may contain only letters, digits, hyphens and dots, in valid label shapes. Reject everything else, including a leading hyphen, which stops option injection like <code>-oProxyCommand=...</code>.</li>
+      <li><strong>Escape only as a last resort.</strong> If a shell string is truly unavoidable, wrap the value in single quotes and escape embedded quotes (shown live below). This is fragile; prefer steps 1 and 2.</li>
+      <li><strong>Least privilege.</strong> Run the service as a low-privilege user so even a successful injection can do little.</li>
+    </ol>
+    <p>Shell-escaped form of your current input (defense in depth, not a substitute for the allow-list):</p>
+    <pre id="escapeOut" class="code">-</pre>
+  </section>
+</main>
+<footer>Built by MITHAIGHAR TOUFIQ</footer>
+<script src="script.js"></script>
+</body>
+</html>
